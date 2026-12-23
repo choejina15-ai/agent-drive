@@ -6,6 +6,7 @@ const CONFIG = {
   decks: ["1OXGYCI-zSgM5Y0pFGWC0ZlMsChQ-v4Y37YPEpif68Xs"],
   scope: "https://www.googleapis.com/auth/drive",
 };
+(() => {
 const DRIVE = "https://www.googleapis.com/drive/v3/files";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
 const SLIDES = "https://slides.googleapis.com/v1/presentations/";
@@ -93,7 +94,7 @@ function showLogin(message) {
   if (message) document.querySelector("#loginMsg").textContent = message;
 }
 
-function signIn() {
+function signIn(onReady) {
   const oauth = window.google?.accounts?.oauth2;
   if (!oauth) { document.querySelector("#loginMsg").textContent = "구글 로그인 도구를 불러오지 못했어요. 새로고침 후 다시 눌러 주세요."; return; }
   oauth.initTokenClient({
@@ -103,8 +104,10 @@ function signIn() {
       token = res.access_token;
       document.querySelector("#login").hidden = true;
       document.querySelector("#app").hidden = false;
-      load(); loadDecks();
+      onReady();
     },
     error_callback: () => showLogin("로그인 창이 닫혔거나 차단됐어요. 팝업을 허용하고 다시 눌러 주세요."),
   }).requestAccessToken();
 }
+window.DriveApp = { api, thumbUrl, signIn };
+})();

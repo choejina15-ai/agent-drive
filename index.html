@@ -111,8 +111,10 @@ h2{font-size:17px;margin:22px 0 10px}
 </dialog>
 
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script src="drive-api.js?v=2"></script>
+<script src="drive-api.js?v=3"></script>
 <script>
+(() => {
+const { api, thumbUrl, signIn } = window.DriveApp;
 const $ = s => document.querySelector(s);
 const FOLDER = "application/vnd.google-apps.folder";
 let root, current, path = [], files = [], toastTimer;
@@ -158,7 +160,7 @@ function kind(f) {
 }
 const size = n => !n ? "" : n < 1048576 ? ` · ${Math.max(1, Math.round(n / 1024))}KB` : ` · ${(n / 1048576).toFixed(1)}MB`;
 
-function open(f) {
+function openItem(f) {
   if (f.mimeType === FOLDER) { path.push({ id: f.id, name: f.name }); $("#search").value = ""; load(f.id); }
   else window.open(f.webViewLink, "_blank", "noopener");
 }
@@ -181,7 +183,7 @@ function render() {
   $("#list").replaceChildren(...shown.map(f => el("li", {},
     el("span", { className: "tag", textContent: kind(f) }),
     el("div", { className: "name" },
-      el("button", { textContent: f.name, title: f.name, onclick: () => open(f) }),
+      el("button", { textContent: f.name, title: f.name, onclick: () => openItem(f) }),
       el("span", { className: "meta", textContent: new Date(f.modifiedTime).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" }) + size(Number(f.size)) })),
     el("div", { className: "acts" },
       el("button", { textContent: "링크 복사", onclick: () => navigator.clipboard.writeText(f.webViewLink).then(() => toast("링크를 복사했어요. 권한이 있는 사람만 열 수 있어요."), fail) }),
@@ -269,7 +271,8 @@ async function loadDecks() {
   try { $("#decks").replaceChildren(...(await api("/api/decks")).decks.map(deckCard)); }
   catch (e) { $("#decks").replaceChildren(el("p", { className: "meta", textContent: "슬라이드를 불러오지 못했어요." })); fail(e); }
 }
-$("#signin").onclick = signIn;
+$("#signin").onclick = () => signIn(() => { load(); loadDecks(); });
+})();
 </script>
 </body>
 </html>
