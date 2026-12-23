@@ -15,13 +15,13 @@ const folders = new Set([CONFIG.rootId]);
 const items = new Set();
 let token = "";
 
-async function google(url, options = {}) {
+async function gfetch(url, options = {}) {
   const res = await fetch(url, { ...options, headers: { ...options.headers, Authorization: "Bearer " + token } });
   if (res.status === 401) { showLogin("로그인이 만료됐어요. 다시 로그인해 주세요."); throw new Error("다시 로그인해 주세요."); }
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error?.message || "구글 요청에 실패했어요.");
   return res;
 }
-const json = async (url, options) => (await google(url, options)).json();
+const json = async (url, options) => (await gfetch(url, options)).json();
 const send = (url, method, body) => json(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 function must(set, id) {
@@ -48,7 +48,7 @@ async function listFolder(folder) {
 async function upload(folder, name, file) {
   must(folders, folder);
   if (file.size > 50 * 1024 * 1024) throw new Error("파일은 50MB까지 올릴 수 있어요.");
-  const start = await google(`${UPLOAD}?uploadType=resumable&fields=${FIELDS}`, { method: "POST",
+  const start = await gfetch(`${UPLOAD}?uploadType=resumable&fields=${FIELDS}`, { method: "POST",
     headers: { "Content-Type": "application/json", "X-Upload-Content-Type": file.type || "application/octet-stream" },
     body: JSON.stringify({ name, parents: [folder] }) });
   const made = await json(start.headers.get("Location"), { method: "PUT", body: file });
@@ -94,9 +94,9 @@ function showLogin(message) {
 }
 
 function signIn() {
-  if (!window.google_) window.google_ = window.google?.accounts?.oauth2;
-  if (!window.google_) { document.querySelector("#loginMsg").textContent = "구글 로그인 도구를 불러오는 중이에요. 잠시 후 다시 눌러 주세요."; return; }
-  window.google_.initTokenClient({
+  const oauth = window.google?.accounts?.oauth2;
+  if (!oauth) { document.querySelector("#loginMsg").textContent = "구글 로그인 도구를 불러오지 못했어요. 새로고침 후 다시 눌러 주세요."; return; }
+  oauth.initTokenClient({
     client_id: CONFIG.clientId, scope: CONFIG.scope,
     callback: res => {
       if (!res.access_token) return showLogin("로그인이 취소됐어요.");
@@ -105,5 +105,6 @@ function signIn() {
       document.querySelector("#app").hidden = false;
       load(); loadDecks();
     },
+    error_callback: () => showLogin("로그인 창이 닫혔거나 차단됐어요. 팝업을 허용하고 다시 눌러 주세요."),
   }).requestAccessToken();
 }
